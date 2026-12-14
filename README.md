@@ -1,5 +1,7 @@
 # Planche photos d'identité
 
+Comment fonctionne l'outil : [article en français](https://www.custom-digital-services.com/blog/photo-identite-planche-impression-mm-css/?utm_source=github&utm_medium=readme&utm_campaign=photo-identite) · How it works: [English article](https://www.custom-digital-services.com/en-us/blog/photo-identite-planche-impression-mm-css/?utm_source=github&utm_medium=readme&utm_campaign=photo-identite)
+
 Générateur de planches de **photos d'identité** prêtes à imprimer, au bon format
 officiel selon le pays et le document (France / Canada). Un seul fichier HTML,
 **100 % local, hors-ligne, sans installation et sans envoi de la photo sur
