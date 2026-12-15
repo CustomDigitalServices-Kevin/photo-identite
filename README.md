@@ -4,18 +4,27 @@ Comment fonctionne l'outil : [article en français](https://www.custom-digital-s
 
 Générateur de planches de **photos d'identité** prêtes à imprimer, au bon format
 officiel selon le pays et le document (France / Canada). Un seul fichier HTML,
-**100 % local, hors-ligne, sans installation et sans envoi de la photo sur
-Internet**.
+**sans installation et sans envoi de la photo sur Internet**.
 
 > Choisis le document, importe une photo, choisis le nombre de tirages, imprime
-> sur A4 à taille réelle. Option fond blanc automatique par IA, exécutée dans le
-> navigateur.
+> sur A4 à taille réelle. Le cadrage et l'impression fonctionnent hors ligne.
+> Seule l'option de fond blanc en taille personnalisée nécessite des téléchargements.
+
+**English.** Cropping and printing work offline. Printing requires a valid photo
+and a grid that fits on the sheet. Exceeding the selected margins only triggers
+a warning. Canadian permanent resident cards
+and citizenship applications (online or by mail) use 50 × 70 mm photos with a
+31 to 36 mm chin-to-crown height. Automatic white backgrounds are disabled for
+Canadian and French documents. Switching to either restores the original photo.
+For custom sizes, check that edited photos are accepted. The first use downloads
+Transformers.js and ONNX Runtime from jsDelivr and MODNet from Hugging Face.
+These hosts see your IP address. Your photo stays in your browser.
 
 ## Pourquoi cet outil
 
 - **Gratuit et sans compte.** Aucune limite, aucun filigrane, aucune clé API.
 - **Privé.** La photo ne quitte jamais ton ordinateur (tout se fait dans le navigateur).
-- **Hors-ligne.** Un seul fichier `index.html`, double-clic, ça marche sans connexion.
+- **Hors ligne.** Ouvre `index.html` par double-clic pour préparer et imprimer la planche sans connexion.
 - **Tailles officielles vérifiées** (France ANTS / Canada IRCC), pas devinées.
 - **Impression à la taille réelle exacte** (dimensionnement en millimètres natif).
 
@@ -27,23 +36,25 @@ Internet**.
 - **Formats papier** : A4 (défaut), A5, 10 × 15 cm, Lettre US. Marge et espacement réglables.
 - **Cadrage** du visage : zoom et position (curseurs, ou glisser à la souris + molette).
 - **Traits de coupe** imprimables ; **repère visage** (zone menton-crâne) affiché à l'écran.
-- **Fond blanc automatique (IA)** optionnel, 100 % local.
-- Alerte si la grille dépasse la zone imprimable.
+- **Fond blanc automatique (IA)** en taille personnalisée uniquement.
+- Impression activée après le décodage de la photo si la grille tient sur la feuille.
 
 ## Besoins documentaires (tailles officielles)
 
 | Besoin | Pays | Photo | Visage (menton-crâne) | Fond |
 |---|---|---|---|---|
 | CNI / Passeport / Permis | France | 35 × 45 mm | 32-36 mm | uni clair (blanc interdit) |
-| Passeport | Canada | **50 × 70 mm** | 31-36 mm | blanc uni |
-| Carte de résidence permanente | Canada | 35 × 45 mm | 31-36 mm | blanc uni |
-| Citoyenneté | Canada | 35 × 45 mm | 31-36 mm | blanc uni |
+| Passeport | Canada | **50 × 70 mm** | 31-36 mm | uni blanc ou clair |
+| Carte de résident permanent | Canada | 50 × 70 mm | 31-36 mm | blanc uni |
+| Citoyenneté (en ligne ou par la poste) | Canada | 50 × 70 mm | 31-36 mm | uni blanc ou clair |
 | Visa / Immigration IRCC | Canada | 35 × 45 mm | 31-36 mm | blanc uni |
 | Taille personnalisée | - | au choix (20-100 mm) | ~70-80 % indicatif | - |
 
-Sources : France [service-public.fr](https://www.service-public.fr) / ANTS (ISO/IEC 19794-5) ;
-Canada [canada.ca passeport](https://www.canada.ca/en/immigration-refugees-citizenship/services/canadian-passports/photos.html)
-et fiche photo IRCC (`photospecs-e.pdf`).
+Consulte les consignes de [Service Public pour la France](https://www.service-public.gouv.fr/particuliers/vosdroits/F10619)
+et celles du Canada pour le [passeport](https://www.canada.ca/fr/immigration-refugies-citoyennete/services/passeports-canadiens/photos.html),
+la [carte de résident permanent](https://www.canada.ca/fr/immigration-refugies-citoyennete/services/residents-permanents/carte/photos.html),
+la [citoyenneté](https://www.canada.ca/fr/immigration-refugies-citoyennete/services/demande/formulaires-demande-guides/demande-citoyennete-specifications-photographie.html)
+et le visa (fiche IRCC `photospecs-e.pdf`).
 
 ## Prérequis
 
@@ -70,11 +81,14 @@ Aucune compilation, aucune dépendance à installer.
 
 1. Ouvre `index.html` (double-clic).
 2. **Besoin documentaire** : choisis le document (France / Canada). La taille du masque s'adapte.
-3. **Choisis une photo** (clic ou glisser-déposer). La même photo remplit toute la grille.
-4. **Disposition** : nombre de photos / grille.
+3. **Choisis une photo** par clic, au clavier (Tabulation puis Entrée ou Espace) ou par glisser-déposer. La même photo remplit toute la grille.
+4. **Disposition**. Si la grille dépasse les marges choisies, un avertissement s'affiche.
+   Tu peux imprimer tant que la grille tient sur la feuille.
+   Sur A4 avec des marges de 5 mm et sans espacement, les photos de 50 × 70 mm
+   tiennent sur 4 colonnes au maximum. La disposition « 12 photos (4 x 3) » convient.
 5. **Cadre** le visage (zoom + position).
 6. **Imprime la planche** ; dans la boîte de dialogue, règle :
-   - **Échelle = 100 % (Taille réelle)** — surtout pas « Ajuster à la page »
+   - **Échelle = 100 % (Taille réelle)**, surtout pas « Ajuster à la page »
    - **Marges = Aucune**
    - le bon **format papier** (A4 par défaut)
 
@@ -83,26 +97,29 @@ Aucune compilation, aucune dépendance à installer.
 
 ## Fond blanc automatique (IA, optionnel)
 
-Le bouton **Fond blanc auto (IA)** détoure le sujet et le pose sur fond blanc
-(utile pour le passeport / immigration Canada, où le fond blanc est exigé).
+Le bouton **Fond blanc auto (IA)** détoure le sujet et le pose sur fond blanc.
+
+- **Canada.** Le bouton est désactivé pour tous les documents canadiens. Le Canada refuse une photo dont le fond a été modifié par logiciel.
+- **France.** Le bouton est désactivé car le fond blanc est interdit. Choisis un fond uni clair.
+- **Taille personnalisée.** Avant d'utiliser le bouton, vérifie que l'administration accepte une photo retouchée.
+
+Si tu choisis un document canadien ou français après un détourage, la planche
+retrouve la photo originale et un message te le confirme.
 
 - Modèle **MODNet** (licence **Apache 2.0**) via
   [Transformers.js](https://github.com/huggingface/transformers.js), exécuté
   **dans le navigateur** : la photo ne quitte jamais la machine.
 - **Gratuit, sans quota, sans clé API.**
-- 1er usage : téléchargement du modèle (**~26 Mo**) puis mise en cache par le
-  navigateur (réutilisable hors-ligne). Détourage en **1 à 2 s**.
+- Au premier usage, le navigateur télécharge le moteur et le modèle (**environ 26 Mo pour MODNet**).
 - Bouton **Revenir à l'original** pour annuler.
 
-**Limite** : un détourage IA peut laisser des artefacts autour des cheveux et ne
-corrige ni l'éclairage ni les ombres. C'est un confort, **pas une garantie de
-conformité officielle**, en particulier pour le passeport canadien (autorité
-stricte). Vérifie toujours le rendu.
+Un détourage IA peut laisser des artefacts autour des cheveux et ne corrige ni
+l'éclairage ni les ombres. Il ne garantit pas la conformité officielle.
 
 > **Note** : la planche et l'impression fonctionnent en double-clic
 > (`file://`). En revanche, certains navigateurs (Chrome notamment) bloquent le
-> chargement du modèle IA depuis un fichier ouvert en double-clic. Si le bouton
-> **Fond blanc auto** reste sans effet, sers le dossier via un petit serveur
+> chargement du modèle IA depuis un fichier ouvert en double-clic. Si le détourage
+> échoue en taille personnalisée, sers le dossier via un petit serveur
 > local puis ouvre `http://localhost:8000` :
 > ```bash
 > cd photo-identite
@@ -111,10 +128,14 @@ stricte). Vérifie toujours le rendu.
 
 ## Confidentialité
 
-Tout se passe en local dans ton navigateur : la photo n'est ni uploadée, ni
-envoyée à un serveur, ni stockée ailleurs. Le seul accès réseau est le
-téléchargement unique du modèle IA (si tu utilises le fond blanc auto) depuis le
-CDN public jsDelivr / Hugging Face ; ensuite il est mis en cache.
+La photo reste dans ton navigateur. Si tu utilises le fond blanc automatique,
+le navigateur télécharge Transformers.js et ONNX Runtime depuis jsDelivr et le
+modèle MODNet depuis Hugging Face. Ces hébergeurs voient ton adresse IP.
+Les téléchargements peuvent se répéter selon le cache du navigateur.
+
+Les navigateurs qui prennent en charge le champ `integrity` des cartes d'importation
+vérifient les empreintes SHA-384 des modules JavaScript. Le téléchargement du
+fichier WebAssembly utilise aussi une empreinte SHA-384. La révision de MODNet est fixée.
 
 ## Détails techniques
 
@@ -141,8 +162,8 @@ licence Apache 2.0, et **Transformers.js** sous Apache 2.0.
 
 ## Crédits
 
-- [MODNet](https://github.com/ZHKKKe/MODNet) — matting de portrait (Apache 2.0)
-- [Transformers.js](https://github.com/huggingface/transformers.js) — exécution du modèle dans le navigateur (Apache 2.0)
+- [MODNet](https://github.com/ZHKKKe/MODNet), détourage de portrait (Apache 2.0)
+- [Transformers.js](https://github.com/huggingface/transformers.js), exécution du modèle dans le navigateur (Apache 2.0)
 
 ## À propos
 
