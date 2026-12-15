@@ -3,17 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Planche photos d'identite - Impression A4</title>
+<title>Planche photos d'identité - Impression A4</title>
 <!--
   Local ID-photo print sheet generator.
-  Single self-contained file: open by double-click, works fully offline.
+  The print layout works offline. Automatic background removal downloads its dependencies on demand.
 
   Document presets (sizes verified against official sources):
     France (ANTS / ISO 19794-5) - CNI / passport / licence: 35 x 45 mm, face 32-36 mm.
-    Canada passport: 50 x 70 mm, face 31-36 mm, white background.
-    Canada immigration IRCC (PR card / citizenship / visa): 35 x 45 mm, face 31-36 mm, white bg.
+    Canada passport: 50 x 70 mm, face 31-36 mm, white or light background.
+    Canada PR card / citizenship: 50 x 70 mm, face 31-36 mm.
+    Canada visa: 35 x 45 mm, face 31-36 mm, white background.
   Sources:
-    - https://www.service-public.fr (France)
+    - https://www.service-public.gouv.fr/particuliers/vosdroits/F10619
+    - https://www.canada.ca/fr/immigration-refugies-citoyennete/services/residents-permanents/carte/photos.html
     - https://www.canada.ca/en/immigration-refugees-citizenship/services/canadian-passports/photos.html
     - https://www.canada.ca/en/immigration-refugees-citizenship/services/application/application-forms-guides/citizenship-application-photograph-specifications.html
     - IRCC photo spec sheet: photospecs-e.pdf (min frame 35 x 45 mm, head 31-36 mm)
@@ -78,7 +80,7 @@
   }
 
   .field { margin-bottom: 18px; }
-  .field > label {
+  .field > label, .field > .field-title {
     display: block;
     font-size: 12px;
     font-weight: 600;
@@ -100,6 +102,7 @@
   select:focus, input:focus { outline: 2px solid var(--ui-accent); outline-offset: 0; }
 
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row2 label { font-size: 13px; }
 
   /* Selected-document specification reminder */
   .spec-note {
@@ -149,7 +152,14 @@
     color: var(--ui-text);
   }
   .drop strong { color: var(--ui-text); display:block; margin-bottom: 3px; }
-  .drop input { display: none; }
+  .drop:focus-within { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
+  .drop input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
 
   .check {
     display: flex;
@@ -174,9 +184,9 @@
   }
   button.primary { background: var(--ui-accent); color: #fff; }
   button.primary:hover { background: var(--ui-accent-2); }
-  button.primary:disabled { background: #2a3340; color: #6b7280; cursor: not-allowed; }
   button.ghost { background: #20242d; color: var(--ui-text); }
   button.ghost:hover { filter: brightness(1.15); }
+  button.action:disabled { background: #2a3340; color: var(--ui-muted); cursor: not-allowed; }
 
   .hint {
     font-size: 11.5px;
@@ -274,7 +284,9 @@
 
   /* ---------------- Print rules ---------------- */
   @media print {
-    .panel, .ws-info { display: none !important; }
+    .panel, .ws-info:not(.overflow), .ws-info.overflow + .sheet { display: none !important; }
+    .ws-info.overflow { padding: 10mm; }
+    .ws-info.overflow, .ws-info.overflow * { color: #000; }
     .app { display: block; }
     .workspace { padding: 0; height: auto; overflow: visible; display: block; }
     /* Shrink the printed sheet by 1px so a paper-exact box never rounds onto a
@@ -290,54 +302,79 @@
     html, body { background: #fff; }
   }
 </style>
+<!-- Module integrity: browsers enforce the "integrity" key of an import map from Safari 18, Chrome 127
+     and Firefox 138 (MDN browser-compat-data, html.elements.script.type.importmap.integrity); older
+     versions load the modules without that check. The .wasm download below is checked with
+     fetch(url, { integrity }) in every browser since Safari 10.1, Chrome 46 and Firefox 51. -->
+<script type="importmap">
+{
+  "imports": {
+    "@huggingface/transformers": "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/dist/transformers.min.js"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/dist/transformers.min.js": "sha384-3TA7bWonh/FGdhkvnr9EMFCoFqikJ5aJQEV8RlUgOmBFIF9z3W+h67aRdQPRxN9d",
+    "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0-dev.20260416-b7804b056c/dist/ort-wasm-simd-threaded.asyncify.mjs": "sha384-3PtbyJKPDRoZCNL6u5IQ3uw3aYqeALuxedvWoGF8Syni60K8769ZoBCVSyxZVllq",
+    "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0-dev.20260416-b7804b056c/dist/ort-wasm-simd-threaded.mjs": "sha384-CclkOX/Bse5EM7hBknuVBkrt9XxuaHzaSDsqYGa8L7gW9g9aVQJmmeuWugYUKPGs"
+  }
+}
+</script>
 </head>
 <body>
 <div class="app">
   <!-- ============ CONTROLS ============ -->
   <aside class="panel">
-    <h1>Planche photos d'identite</h1>
-    <p class="sub">Planches de photos d'identite a taille reelle - presets officiels France / Canada</p>
+    <h1>Planche photos d'identité</h1>
+    <p class="sub">Photos d'identité à taille réelle - formats officiels France / Canada</p>
 
     <div class="field">
-      <label>1. Besoin documentaire</label>
+      <label for="docSelect">1. Besoin documentaire</label>
       <select id="docSelect">
         <optgroup label="France (norme ANTS / ISO 19794-5)">
           <option value="fr-std" selected>CNI / Passeport / Permis (35 x 45 mm)</option>
         </optgroup>
         <optgroup label="Canada">
           <option value="ca-passport">Passeport (50 x 70 mm)</option>
-          <option value="ca-pr">Carte de residence permanente (35 x 45 mm)</option>
-          <option value="ca-citizenship">Citoyennete (35 x 45 mm)</option>
+          <option value="ca-pr">Carte de résident permanent (50 x 70 mm)</option>
+          <option value="ca-citizenship">Citoyenneté (50 x 70 mm)</option>
           <option value="ca-visa">Visa / Immigration IRCC (35 x 45 mm)</option>
         </optgroup>
-        <option value="custom">Taille personnalisee...</option>
+        <option value="custom">Taille personnalisée...</option>
       </select>
       <div class="spec-note" id="specNote"></div>
     </div>
 
     <div class="field" id="photoCustomWrap" style="display:none">
-      <label>Taille photo (largeur x hauteur, mm)</label>
+      <span class="field-title">Taille de la photo</span>
       <div class="row2">
+        <label for="photoCustomW">Largeur (mm)</label>
+        <label for="photoCustomH">Hauteur (mm)</label>
         <input type="number" id="photoCustomW" min="20" max="100" step="1" value="35" />
         <input type="number" id="photoCustomH" min="20" max="100" step="1" value="45" />
       </div>
     </div>
 
     <div class="field">
-      <label>2. Photo source</label>
-      <label class="drop" id="dropZone">
+      <span class="field-title">2. Photo source</span>
+      <label class="drop" id="dropZone" for="fileInput">
         <strong id="dropTitle">Choisir une photo</strong>
-        Cliquer ou glisser-deposer une image
+        Cliquer ou glisser-déposer une image
         <input type="file" id="fileInput" accept="image/*" />
       </label>
-      <button class="action ghost" id="aiBtn" disabled style="margin-top:10px;width:100%">Fond blanc auto (IA)</button>
-      <button class="action ghost" id="revertBtn" style="display:none;margin-top:8px;width:100%">Revenir a l'original</button>
-      <div class="ai-status" id="aiStatus"></div>
-      <div class="ai-note">Detourage 100% local (MODNet, la photo ne quitte pas le navigateur). 1er usage : telechargement du modele (~26 Mo) puis cache hors-ligne, detourage en 1 a 2 s. Confort, pas une garantie de conformite officielle.</div>
+      <div id="fileError" class="ws-warn" role="alert"></div>
+      <button class="action ghost" id="aiBtn" autocomplete="off" aria-describedby="aiRule" disabled style="margin-top:10px;width:100%">Fond blanc auto (IA)</button>
+      <div class="spec-note" id="aiRule" aria-live="polite"></div>
+      <button class="action ghost" id="revertBtn" style="display:none;margin-top:8px;width:100%">Revenir à l'original</button>
+      <div class="ai-status" id="aiStatus" role="status"></div>
+      <div class="ai-note">
+        Au premier clic sur « Fond blanc auto », votre navigateur télécharge Transformers.js
+        et ONNX Runtime depuis jsDelivr ainsi que le modèle MODNet (environ 26 Mo) depuis Hugging Face.
+        Ces hébergeurs voient votre adresse IP. Votre photo ne quitte pas votre navigateur.
+        Le fond blanc ne garantit pas la conformité de la photo.
+      </div>
     </div>
 
     <div class="field">
-      <label>3. Disposition</label>
+      <label for="layoutSelect">3. Disposition</label>
       <select id="layoutSelect">
         <option value="2x2">4 photos (2 x 2)</option>
         <option value="3x2">6 photos (3 x 2)</option>
@@ -347,20 +384,22 @@
         <option value="4x3" selected>12 photos (4 x 3)</option>
         <option value="3x4">12 photos (3 x 4)</option>
         <option value="5x4">20 photos (5 x 4)</option>
-        <option value="custom">Personnalise...</option>
+        <option value="custom">Personnalisée...</option>
       </select>
     </div>
 
     <div class="field" id="customWrap" style="display:none">
-      <label>Grille personnalisee (colonnes x lignes)</label>
+      <span class="field-title">Grille personnalisée</span>
       <div class="row2">
+        <label for="customCols">Colonnes</label>
+        <label for="customRows">Lignes</label>
         <input type="number" id="customCols" min="1" max="6" value="3" />
         <input type="number" id="customRows" min="1" max="6" value="4" />
       </div>
     </div>
 
     <div class="field">
-      <label>4. Format papier</label>
+      <label for="paperSelect">4. Format papier</label>
       <select id="paperSelect">
         <option value="A4" selected>A4 (210 x 297 mm)</option>
         <option value="A5">A5 (148 x 210 mm)</option>
@@ -370,53 +409,53 @@
     </div>
 
     <div class="field">
-      <label>Marge papier <span class="range-val" id="marginVal">5 mm</span></label>
+      <label for="marginRange">Marge papier <span class="range-val" id="marginVal">5 mm</span></label>
       <input type="range" id="marginRange" min="0" max="20" step="1" value="5" />
     </div>
 
     <div class="field">
-      <label>Espacement entre photos <span class="range-val" id="gapVal">0 mm</span></label>
+      <label for="gapRange">Espacement entre photos <span class="range-val" id="gapVal">0 mm</span></label>
       <input type="range" id="gapRange" min="0" max="8" step="1" value="0" />
     </div>
 
     <div class="field">
-      <label>5. Cadrage du visage</label>
+      <span class="field-title">5. Cadrage du visage</span>
       <div style="margin-bottom:10px">
-        <label style="text-transform:none;font-weight:400;font-size:12px">Zoom <span class="range-val" id="zoomVal">1.00x</span></label>
+        <label for="zoomRange" style="text-transform:none;font-weight:400;font-size:12px">Zoom <span class="range-val" id="zoomVal">1.00x</span></label>
         <input type="range" id="zoomRange" min="1" max="4" step="0.02" value="1" />
       </div>
       <div style="margin-bottom:10px">
-        <label style="text-transform:none;font-weight:400;font-size:12px">Position horizontale <span class="range-val" id="oxVal">0</span></label>
+        <label for="oxRange" style="text-transform:none;font-weight:400;font-size:12px">Position horizontale <span class="range-val" id="oxVal">0</span></label>
         <input type="range" id="oxRange" min="-80" max="80" step="1" value="0" />
       </div>
       <div>
-        <label style="text-transform:none;font-weight:400;font-size:12px">Position verticale <span class="range-val" id="oyVal">0</span></label>
+        <label for="oyRange" style="text-transform:none;font-weight:400;font-size:12px">Position verticale <span class="range-val" id="oyVal">0</span></label>
         <input type="range" id="oyRange" min="-80" max="80" step="1" value="0" />
       </div>
     </div>
 
     <div class="field">
-      <label>6. Affichage</label>
+      <span class="field-title">6. Affichage</span>
       <label class="check"><input type="checkbox" id="cutToggle" checked /> Traits de coupe</label>
-      <label class="check"><input type="checkbox" id="faceToggle" /> Repere visage (ecran uniquement)</label>
+      <label class="check"><input type="checkbox" id="faceToggle" /> Repère visage (écran uniquement)</label>
     </div>
 
     <div class="btns">
-      <button class="action primary" id="printBtn" disabled>Imprimer la planche</button>
-      <button class="action ghost" id="resetBtn">Reinitialiser le cadrage</button>
+      <button class="action primary" id="printBtn" autocomplete="off" disabled>Imprimer la planche</button>
+      <button class="action ghost" id="resetBtn">Réinitialiser le cadrage</button>
     </div>
 
     <div class="hint">
-      <b>Impression a taille reelle :</b> dans la boite de dialogue, choisir
-      <b>Echelle = 100 % (Taille reelle)</b>, <b>Marges = Aucune</b>,
-      et le bon format papier. Astuce cadrage : on peut aussi glisser la photo
-      a la souris sur l'apercu et zoomer a la molette.
+      <b>Impression à taille réelle.</b> Dans la boîte de dialogue, choisir
+      <b>Échelle = 100 % (Taille réelle)</b>, <b>Marges = Aucune</b>
+      et le bon format papier. Pour ajuster le cadrage, glisser la photo
+      à la souris sur l'aperçu et zoomer à la molette.
     </div>
   </aside>
 
   <!-- ============ PREVIEW ============ -->
   <main class="workspace">
-    <div class="ws-info" id="wsInfo">Importez une photo pour commencer.</div>
+    <div class="ws-info" id="wsInfo" role="status">Importez une photo pour commencer.</div>
     <div class="sheet" id="sheet">
       <div class="grid" id="grid"></div>
     </div>
@@ -446,9 +485,9 @@ const PAPERS = {
  * ------------------------------------------------------------------ */
 const DOC_PRESETS = {
   "fr-std":         { label: "France - CNI / Passeport / Permis",       w: 35, h: 45, faceMin: 32, faceMax: 36, bg: "fond uni clair (blanc interdit)" },
-  "ca-passport":    { label: "Canada - Passeport",                      w: 50, h: 70, faceMin: 31, faceMax: 36, bg: "fond blanc uni" },
-  "ca-pr":          { label: "Canada - Carte de residence permanente",  w: 35, h: 45, faceMin: 31, faceMax: 36, bg: "fond blanc uni" },
-  "ca-citizenship": { label: "Canada - Citoyennete",                    w: 35, h: 45, faceMin: 31, faceMax: 36, bg: "fond blanc uni" },
+  "ca-passport":    { label: "Canada - Passeport",                      w: 50, h: 70, faceMin: 31, faceMax: 36, bg: "fond uni blanc ou clair" },
+  "ca-pr":          { label: "Canada - Carte de résident permanent",     w: 50, h: 70, faceMin: 31, faceMax: 36, bg: "fond blanc uni" },
+  "ca-citizenship": { label: "Canada - Citoyenneté",                    w: 50, h: 70, faceMin: 31, faceMax: 36, bg: "fond uni blanc ou clair" },
   "ca-visa":        { label: "Canada - Visa / Immigration IRCC",        w: 35, h: 45, faceMin: 31, faceMax: 36, bg: "fond blanc uni" },
 };
 
@@ -458,6 +497,7 @@ const DOC_PRESETS = {
 const state = {
   imgSrc: null,
   originalSrc: null,   // kept so the AI white-bg can be reverted
+  aiJob: null,
   doc: "fr-std",
   photoW: 35,        // mm, driven by the selected document preset
   photoH: 45,        // mm
@@ -482,6 +522,7 @@ const el = {
   dropZone:   document.getElementById("dropZone"),
   dropTitle:  document.getElementById("dropTitle"),
   fileInput:  document.getElementById("fileInput"),
+  fileError:  document.getElementById("fileError"),
   docSelect:      document.getElementById("docSelect"),
   specNote:       document.getElementById("specNote"),
   photoCustomWrap:document.getElementById("photoCustomWrap"),
@@ -507,6 +548,7 @@ const el = {
   printBtn:   document.getElementById("printBtn"),
   resetBtn:   document.getElementById("resetBtn"),
   aiBtn:      document.getElementById("aiBtn"),
+  aiRule:     document.getElementById("aiRule"),
   revertBtn:  document.getElementById("revertBtn"),
   aiStatus:   document.getElementById("aiStatus"),
   sheet:      document.getElementById("sheet"),
@@ -518,30 +560,48 @@ const el = {
 /* ------------------------------------------------------------------ *
  * Image loading (file picker + drag and drop).
  * ------------------------------------------------------------------ */
+let fileRequest = 0;
 function loadFile(file) {
+  updatePrintButton();
+  el.fileError.textContent = "";
   if (!file || !file.type.startsWith("image/")) {
-    alert("Veuillez choisir un fichier image (JPEG ou PNG).");
+    el.fileError.textContent = "Veuillez choisir un fichier image (JPEG ou PNG).";
     return;
   }
+  const request = ++fileRequest;
   const reader = new FileReader();
-  reader.onload = (e) => {
-    state.imgSrc = e.target.result;
-    state.originalSrc = null;            // fresh photo: drop any previous AI cutout
+  reader.onload = async () => {
+    if (request !== fileRequest) return;
+    const image = new Image();
+    image.src = reader.result;
+    try {
+      await image.decode();
+      if (image.naturalWidth === 0) throw new Error("Empty image");
+    } catch {
+      if (request === fileRequest) el.fileError.textContent = "Impossible de décoder cette image. Choisissez un autre fichier.";
+      return;
+    }
+    if (request !== fileRequest) return;
+    state.imgSrc = image.src;
+    state.originalSrc = null;
+    state.aiJob = null;
     el.dropTitle.textContent = file.name.length > 28
       ? file.name.slice(0, 25) + "..."
       : file.name;
-    el.printBtn.disabled = false;
-    el.aiBtn.disabled = false;
+    updateAiButton();
     el.revertBtn.style.display = "none";
     setAiStatus("", false);
     buildGrid();
   };
-  reader.onerror = () => alert("Erreur de lecture du fichier.");
+  reader.onerror = () => {
+    if (request === fileRequest) el.fileError.textContent = "Erreur de lecture du fichier.";
+  };
   reader.readAsDataURL(file);
 }
 
 el.fileInput.addEventListener("change", (e) => {
   if (e.target.files && e.target.files[0]) loadFile(e.target.files[0]);
+  e.target.value = "";
 });
 
 ["dragenter", "dragover"].forEach((evt) =>
@@ -563,6 +623,14 @@ el.dropZone.addEventListener("drop", (e) => {
 /* ------------------------------------------------------------------ *
  * Document need selection -> drives photo size + face guide.
  * ------------------------------------------------------------------ */
+function backgroundBlocked() {
+  return state.doc.startsWith("ca-") || state.doc === "fr-std";
+}
+
+function updateAiButton() {
+  el.aiBtn.disabled = !state.imgSrc || backgroundBlocked() || !!state.aiJob;
+}
+
 function applyDoc() {
   const v = el.docSelect.value;
   state.doc = v;
@@ -573,15 +641,26 @@ function applyDoc() {
     // No official face band for a custom size: derive an indicative ~70-80 %.
     state.faceMin = Math.round(state.photoH * 0.71);
     state.faceMax = Math.round(state.photoH * 0.80);
-    el.specNote.textContent = `${state.photoW} x ${state.photoH} mm - taille personnalisee`;
+    el.specNote.textContent = `${state.photoW} x ${state.photoH} mm - taille personnalisée`;
   } else {
     el.photoCustomWrap.style.display = "none";
     const d = DOC_PRESETS[v];
     state.photoW = d.w; state.photoH = d.h;
     state.faceMin = d.faceMin; state.faceMax = d.faceMax;
     el.specNote.textContent =
-      `${d.w} x ${d.h} mm - visage ${d.faceMin}-${d.faceMax} mm (menton-crane) - ${d.bg}`;
+      `${d.w} x ${d.h} mm - visage ${d.faceMin} à ${d.faceMax} mm (du menton au sommet de la tête) - ${d.bg}`;
   }
+  el.aiRule.textContent = !backgroundBlocked()
+    ? "Vérifie que l'administration accepte une photo retouchée."
+    : v === "fr-std"
+      ? "Fond blanc interdit, fond uni clair demandé."
+      : "Le Canada refuse une photo dont le fond a été modifié par logiciel.";
+  if (backgroundBlocked()) {
+    if (state.aiJob) setAiStatus("Détourage annulé.", false);
+    state.aiJob = null;
+    if (state.originalSrc) restoreOriginal();
+  }
+  updateAiButton();
   buildGrid();
 }
 el.docSelect.addEventListener("change", applyDoc);
@@ -590,9 +669,9 @@ el.docSelect.addEventListener("change", applyDoc);
 );
 
 /* ------------------------------------------------------------------ *
- * Layout selection.
+ * Read the current controls even when a reload restored them without events.
  * ------------------------------------------------------------------ */
-el.layout.addEventListener("change", () => {
+function readGridSettings() {
   const v = el.layout.value;
   if (v === "custom") {
     el.customWrap.style.display = "";
@@ -604,35 +683,17 @@ el.layout.addEventListener("change", () => {
     state.cols = c;
     state.rows = r;
   }
-  buildGrid();
-});
-
-[el.customCols, el.customRows].forEach((input) =>
-  input.addEventListener("input", () => {
-    if (el.layout.value !== "custom") return;
-    state.cols = clampInt(el.customCols.value, 1, 6);
-    state.rows = clampInt(el.customRows.value, 1, 6);
-    buildGrid();
-  })
-);
-
-/* ------------------------------------------------------------------ *
- * Paper / margin / gap.
- * ------------------------------------------------------------------ */
-el.paper.addEventListener("change", () => {
   state.paper = el.paper.value;
-  buildGrid();
-});
-el.marginRange.addEventListener("input", () => {
   state.margin = Number(el.marginRange.value);
   el.marginVal.textContent = state.margin + " mm";
-  buildGrid();
-});
-el.gapRange.addEventListener("input", () => {
   state.gap = Number(el.gapRange.value);
   el.gapVal.textContent = state.gap + " mm";
-  buildGrid();
-});
+}
+el.layout.addEventListener("change", buildGrid);
+el.paper.addEventListener("change", buildGrid);
+[el.customCols, el.customRows, el.marginRange, el.gapRange].forEach((input) =>
+  input.addEventListener("input", buildGrid)
+);
 
 /* ------------------------------------------------------------------ *
  * Framing controls (zoom / pan).
@@ -665,7 +726,15 @@ el.faceToggle.addEventListener("change", () => {
 /* ------------------------------------------------------------------ *
  * Buttons.
  * ------------------------------------------------------------------ */
-el.printBtn.addEventListener("click", () => window.print());
+function updatePrintButton(fit = checkFit()) {
+  el.printBtn.disabled = !state.imgSrc || !fit.fitsPaper;
+}
+
+window.addEventListener("pageshow", applyDoc);
+el.printBtn.addEventListener("click", () => {
+  updatePrintButton();
+  if (!el.printBtn.disabled) window.print();
+});
 el.resetBtn.addEventListener("click", () => {
   state.zoom = 1; state.ox = 0; state.oy = 0;
   el.zoomRange.value = 1; el.oxRange.value = 0; el.oyRange.value = 0;
@@ -685,54 +754,110 @@ el.resetBtn.addEventListener("click", () => {
  * browser. Apache-2.0 = commercial use allowed.
  * ------------------------------------------------------------------ */
 const MODEL_ID = "Xenova/modnet";
-let tfMod = null, bgRemover = null;
+const ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0-dev.20260416-b7804b056c/dist/ort-wasm-simd-threaded";
+const ORT_VARIANTS = [
+  {
+    base: ORT_BASE + ".asyncify",
+    integrity: "sha384-ppxy8GpR5oK0pciZqI/PSDs0fl2gPFvA509fIkdyEwIAvXabDahpzW9fPyZq/fLs",
+  },
+  {
+    base: ORT_BASE,
+    integrity: "sha384-ac1etqJINZEQKCzyc73jLkiBdavxbNEJ9zaX0uKADcjBIU3+Uj5sx7bW2kasMiZA",
+  },
+];
+let tfMod = null, removerPromise = null;
 
 function setAiStatus(msg, busy) {
   el.aiStatus.textContent = msg || "";
   el.aiStatus.classList.toggle("busy", !!busy);
 }
 
-async function getRemover(onProgress) {
-  if (bgRemover) return bgRemover;
-  if (!tfMod) {
-    onProgress("Chargement de la librairie IA...");
-    tfMod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
-    tfMod.env.allowLocalModels = false;
+class UnexpectedRuntimeError extends Error {
+  constructor() {
+    super("Unrecognized ONNX Runtime paths");
   }
-  onProgress("Telechargement du modele (~26 Mo)...");
-  bgRemover = await tfMod.pipeline("background-removal", MODEL_ID, {
-    device: "wasm",
-    dtype: "fp32",
-    progress_callback: (p) => {
-      if (p.status === "progress" && typeof p.file === "string" && p.file.endsWith(".onnx")) {
-        const pct = p.total ? Math.round((p.loaded / p.total) * 100) : null;
-        onProgress(`Telechargement du modele (~26 Mo)${pct != null ? " : " + pct + "%" : "..."}`);
-      }
-    },
-  });
-  return bgRemover;
+}
+
+async function prepareRuntime(env) {
+  const wasm = env.backends?.onnx?.wasm;
+  const paths = wasm?.wasmPaths;
+  const variant = ORT_VARIANTS.find(({ base }) =>
+    paths?.mjs === base + ".mjs" && paths.wasm === base + ".wasm"
+  );
+  if (!variant || Object.keys(paths).length !== 2) throw new UnexpectedRuntimeError();
+
+  // Keep the original .mjs URL for import-map integrity. Transformers' WASM
+  // cache and ORT's cross-origin worker preload would import a blob instead.
+  env.useWasmCache = false;
+  wasm.numThreads = 1;
+  const response = await fetch(paths.wasm, { integrity: variant.integrity });
+  if (!response.ok) throw new Error(`ONNX Runtime download failed (HTTP ${response.status})`);
+  wasm.wasmBinary = new Uint8Array(await response.arrayBuffer());
+}
+
+function getRemover(onProgress) {
+  if (!removerPromise) {
+    removerPromise = initialize().catch(err => {
+      removerPromise = null;
+      throw err;
+    });
+  }
+  return removerPromise;
+
+  async function initialize() {
+    if (!tfMod) {
+      onProgress("Chargement de la librairie IA...");
+      tfMod = await import("@huggingface/transformers");
+      tfMod.env.allowLocalModels = false;
+    }
+    onProgress("Vérification du moteur de détourage…");
+    await prepareRuntime(tfMod.env);
+    onProgress("Téléchargement du modèle (~26 Mo)...");
+    return tfMod.pipeline("background-removal", MODEL_ID, {
+      revision: "fa2fa546052fba4c08921230a26cc69a333fca12",
+      device: "wasm",
+      dtype: "fp32",
+      progress_callback: (p) => {
+        if (p.status === "progress" && typeof p.file === "string" && p.file.endsWith(".onnx")) {
+          const pct = p.total ? Math.round((p.loaded / p.total) * 100) : null;
+          onProgress(`Téléchargement du modèle (~26 Mo)${pct != null ? " : " + pct + "%" : "..."}`);
+        }
+      },
+    });
+  }
 }
 
 async function applyWhiteBackground() {
-  if (!state.imgSrc) return;
-  if (!state.originalSrc) state.originalSrc = state.imgSrc;   // always cut from the original
-  el.aiBtn.disabled = true;
+  if (!state.imgSrc || backgroundBlocked() || state.aiJob) return;
+  const job = { source: state.originalSrc || state.imgSrc };
+  state.aiJob = job;
+  updateAiButton();
   setAiStatus("Initialisation...", true);
   try {
-    const remover = await getRemover((m) => setAiStatus(m, true));
-    setAiStatus("Detourage en cours...", true);
-    const image = await tfMod.RawImage.read(state.originalSrc);
+    const remover = await getRemover((m) => {
+      if (state.aiJob) setAiStatus(m, true);
+    });
+    if (state.aiJob !== job) return;
+    setAiStatus("Détourage en cours...", true);
+    const image = await tfMod.RawImage.read(job.source);
+    if (state.aiJob !== job) return;
     const res = await remover(image);                 // RGBA RawImage, alpha = subject matte
+    if (state.aiJob !== job) return;
     const cutout = Array.isArray(res) ? res[0] : res;
     state.imgSrc = rgbaOverWhiteDataURL(cutout);
+    state.originalSrc = job.source;
     buildGrid();
     el.revertBtn.style.display = "";
-    setAiStatus("Fond blanc applique. Verifiez le rendu (cheveux, contours).", false);
+    setAiStatus("Fond blanc appliqué. Vérifiez le rendu (cheveux, contours).", false);
   } catch (err) {
-    console.error(err);
-    setAiStatus("Echec : " + (err && err.message ? err.message : String(err)), false);
+    if (state.aiJob !== job) return;
+    console.error("Automatic background removal failed", err);
+    setAiStatus(err instanceof UnexpectedRuntimeError
+      ? "La version du moteur de détourage n’est pas reconnue. Vous pouvez continuer avec la photo d’origine."
+      : "Le détourage a échoué. Vous pouvez réessayer ou continuer avec la photo d’origine.", false);
   } finally {
-    el.aiBtn.disabled = false;
+    if (state.aiJob === job) state.aiJob = null;
+    updateAiButton();
   }
 }
 
@@ -753,7 +878,7 @@ function compositeOnWhite(rgba, w, h) {
 }
 
 function rgbaOverWhiteDataURL(rgbaImage) {
-  if (rgbaImage.channels !== 4) throw new Error("sortie modele inattendue (pas RGBA)");
+  if (rgbaImage.channels !== 4) throw new Error("Unexpected model output (expected RGBA)");
   const w = rgbaImage.width, h = rgbaImage.height;
   const out = compositeOnWhite(new Uint8ClampedArray(rgbaImage.data), w, h);
   const cv = document.createElement("canvas");
@@ -762,13 +887,20 @@ function rgbaOverWhiteDataURL(rgbaImage) {
   return cv.toDataURL("image/png");
 }
 
+function restoreOriginal() {
+  state.aiJob = null;
+  state.imgSrc = state.originalSrc;
+  state.originalSrc = null;
+  el.revertBtn.style.display = "none";
+  setAiStatus("Photo originale restaurée.", false);
+}
+
 el.aiBtn.addEventListener("click", applyWhiteBackground);
 el.revertBtn.addEventListener("click", () => {
   if (!state.originalSrc) return;
-  state.imgSrc = state.originalSrc;
+  restoreOriginal();
+  updateAiButton();
   buildGrid();
-  el.revertBtn.style.display = "none";
-  setAiStatus("Photo originale restauree.", false);
 });
 
 /* ------------------------------------------------------------------ *
@@ -854,10 +986,12 @@ function checkFit() {
   const usableH = p.h - 2 * state.margin;
   const needW = state.cols * state.photoW + (state.cols - 1) * state.gap;
   const needH = state.rows * state.photoH + (state.rows - 1) * state.gap;
-  return { ok: needW <= usableW + 0.01 && needH <= usableH + 0.01, needW, needH, usableW, usableH };
+  const fitsPaper = needW <= p.w && needH <= p.h;
+  return { fitsPaper, ok: needW <= usableW + 0.01 && needH <= usableH + 0.01, needW, needH, usableW, usableH };
 }
 
 function buildGrid() {
+  readGridSettings();
   const p = PAPERS[state.paper];
 
   // Size the paper. Expose dimensions as CSS vars so the print rule can
@@ -891,7 +1025,7 @@ function buildGrid() {
       const img = document.createElement("img");
       img.className = "photo";
       img.src = state.imgSrc;
-      img.alt = "photo identite";
+      img.alt = "Photo d'identité";
       cell.appendChild(img);
     } else {
       const ph = document.createElement("div");
@@ -916,15 +1050,18 @@ function buildGrid() {
 function updateInfo() {
   const total = state.cols * state.rows;
   const fit = checkFit();
+  updatePrintButton(fit);
+  el.wsInfo.classList.toggle("overflow", !fit.fitsPaper);
   const docLabel = state.doc === "custom"
-    ? "Taille personnalisee"
+    ? "Taille personnalisée"
     : DOC_PRESETS[state.doc].label;
   let msg = `<b>${total}</b> photos ${state.photoW} x ${state.photoH} mm - ${docLabel}`
           + ` - grille ${state.cols} x ${state.rows} - papier ${state.paper}`;
   if (!fit.ok) {
     msg += ` &nbsp;<span class="ws-warn">Attention : la grille (${fit.needW.toFixed(0)} x ${fit.needH.toFixed(0)} mm) `
-         + `depasse la zone imprimable (${fit.usableW.toFixed(0)} x ${fit.usableH.toFixed(0)} mm). `
-         + `Reduisez la marge, l'espacement ou le nombre de photos.</span>`;
+         + `dépasse la zone imprimable (${fit.usableW.toFixed(0)} x ${fit.usableH.toFixed(0)} mm). `
+         + (fit.fitsPaper ? "Réduisez la marge, l'espacement ou le nombre de photos."
+                          : "Avant d'imprimer, changez la disposition ou réduisez l'espacement.") + "</span>";
   }
   el.wsInfo.innerHTML = msg;
 }
